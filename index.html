@@ -21,9 +21,9 @@ main{max-width:760px;margin:auto;padding:18px 15px 90px}.page{display:none}.page
 <main>
 <section id="home" class="page active">
 <h2>Overview</h2><div class="grid">
-<div class="card metric"><small>Total budget</small><strong id="homeBudget">EGP 9,500</strong></div>
-<div class="card metric"><small>Total expenses</small><strong id="homeSpent">EGP 2,585</strong></div>
-<div class="card metric"><small>Remaining</small><strong class="green" id="homeRemaining">EGP 6,915</strong></div>
+<div class="card metric"><small>Total budget</small><strong id="homeBudget">EGP 0</strong></div>
+<div class="card metric"><small>Total expenses</small><strong id="homeSpent">EGP 0</strong></div>
+<div class="card metric"><small>Remaining</small><strong class="green" id="homeRemaining">EGP 0</strong></div>
 </div>
 <div class="card"><h3>Spending by category</h3><div id="categoryChart"></div></div>
 <div class="card"><h3>Recent expenses</h3><div id="recentExpenses"></div></div>
@@ -32,7 +32,7 @@ main{max-width:760px;margin:auto;padding:18px 15px 90px}.page{display:none}.page
 <h2>Expenses</h2><div class="card"><h3>Add a new expense</h3>
 <form id="expenseForm">
 <label>Amount (EGP)<input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 50"></label>
-<label>Category<select id="expenseCategory"><option>Food</option><option>Transportation</option><option>Education</option><option>Shopping</option><option>Entertainment</option><option>Other</option></select></label>
+<label>Category<select id="expenseCategory"><option>Food</option><option>Transportation</option><option>Education</option><option>Shopping</option><option>Entertainment</option><option>Bills</option><option>Family</option><option>Health</option><option>Other</option></select></label>
 <label>Date<input id="expenseDate" type="date" required></label>
 <label>Description<input id="expenseDescription" required placeholder="What did you spend on?"></label>
 <button class="primary">Add expense</button>
@@ -40,13 +40,17 @@ main{max-width:760px;margin:auto;padding:18px 15px 90px}.page{display:none}.page
 <div class="card"><h3>All expenses</h3><div id="allExpenses"></div></div>
 </section>
 <section id="budget" class="page">
-<h2>Monthly budget</h2><div class="card metric"><small>Overall budget</small><strong>EGP 9,500</strong><div class="bar"><span id="overallBar"></span></div><div class="row"><small id="overallText"></small><span class="pill" id="overallStatus">On Track</span></div></div>
+<h2>Monthly budget</h2>
+<div class="card"><h3>Set your monthly budget</h3><form id="budgetForm">
+<label>Budget amount (EGP)<input id="budgetInput" type="number" min="0" step="0.01" required placeholder="Enter your monthly budget"></label>
+<button class="primary">Save budget</button></form></div>
+<div class="card metric"><small>Overall budget</small><strong id="budgetAmount">EGP 0</strong><div class="bar"><span id="overallBar"></span></div><div class="row"><small id="overallText">No budget set yet</small><span class="pill" id="overallStatus">Not set</span></div></div>
 <div id="budgetCategories"></div>
 </section>
 <section id="goals" class="page">
 <h2>Savings goals</h2><div class="grid">
-<div class="card metric"><small>Total saved</small><strong id="totalSaved">EGP 21,550</strong></div>
-<div class="card metric"><small>Overall progress</small><strong id="goalProgress">50%</strong><small>of your total target</small></div>
+<div class="card metric"><small>Total saved</small><strong id="totalSaved">EGP 0</strong></div>
+<div class="card metric"><small>Overall progress</small><strong id="goalProgress">0%</strong><small>of your total target</small></div>
 </div><div class="card"><h3>Add a savings goal</h3><form id="goalForm">
 <label>Goal name<input id="goalName" required placeholder="e.g. New phone"></label>
 <label>Target amount (EGP)<input id="goalTarget" type="number" min="1" required></label>
@@ -54,38 +58,38 @@ main{max-width:760px;margin:auto;padding:18px 15px 90px}.page{display:none}.page
 <label>Target date<input id="goalDate" type="date"></label>
 <button class="primary">Add goal</button></form></div><div id="goalsList"></div>
 </section>
-<div class="foot">Smart Budget · Personal Finance Management for Students</div>
+<div class="foot">Smart Budget · Personal Finance Management</div>
 </main>
 <script>
-const seedExpenses=[
-{id:1,name:"Koshary",amount:185,category:"Food",date:"2026-11-20"},
-{id:2,name:"Metro",amount:45,category:"Transportation",date:"2026-11-21"},
-{id:3,name:"Printing",amount:420,category:"Education",date:"2026-11-21"},
-{id:4,name:"Winter jacket",amount:1250,category:"Shopping",date:"2026-11-22"},
-{id:5,name:"Cinema",amount:150,category:"Entertainment",date:"2026-11-23"},
-{id:6,name:"Coffee / snack",amount:95,category:"Food",date:"2026-11-24"},
-{id:7,name:"Stationery",amount:60,category:"Other",date:"2026-11-25"},
-{id:8,name:"Transportation",amount:380,category:"Transportation",date:"2026-11-26"}
-];
-const limits={Food:2000,Transportation:1200,Education:1500,Shopping:2000,Entertainment:1000,Other:800};
-const seedGoals=[{id:1,name:"New Laptop",target:35000,saved:14700,date:"2027-03-01"},{id:2,name:"Summer Trip to Alexandria",target:8000,saved:6850,date:"2027-06-15"}];
-let expenses=JSON.parse(localStorage.getItem("sb_expenses")||"null")||seedExpenses;
-let goals=JSON.parse(localStorage.getItem("sb_goals")||"null")||seedGoals;
-const money=n=>"EGP "+Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+// One-time cleanup: remove old demo data from earlier versions on this browser.
+if(!localStorage.getItem("sb_clean_v2")){
+ localStorage.removeItem("sb_expenses");
+ localStorage.removeItem("sb_goals");
+ localStorage.removeItem("sb_budget");
+ localStorage.setItem("sb_clean_v2","1");
+}
+let expenses=JSON.parse(localStorage.getItem("sb_expenses")||"[]");
+let goals=JSON.parse(localStorage.getItem("sb_goals")||"[]");
+let budget=Number(localStorage.getItem("sb_budget")||0);
+const categories=["Food","Transportation","Education","Shopping","Entertainment","Bills","Family","Health","Other"];
+const money=n=>"EGP "+Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const total=()=>expenses.reduce((s,e)=>s+Number(e.amount),0);
-function save(){localStorage.setItem("sb_expenses",JSON.stringify(expenses));localStorage.setItem("sb_goals",JSON.stringify(goals));render()}
+function save(){localStorage.setItem("sb_expenses",JSON.stringify(expenses));localStorage.setItem("sb_goals",JSON.stringify(goals));localStorage.setItem("sb_budget",String(budget));render()}
 function render(){
- const spent=total(),remaining=9500-spent;
- homeBudget.textContent=money(9500);homeSpent.textContent=money(spent);homeRemaining.textContent=money(remaining);homeRemaining.className=remaining>=0?"green":"red";
- const cats=Object.keys(limits);categoryChart.innerHTML=cats.map(c=>{let v=expenses.filter(e=>e.category===c).reduce((s,e)=>s+Number(e.amount),0);return `<div class="item"><div class="row"><strong>${c}</strong><small>${money(v)} / ${money(limits[c])}</small></div><div class="bar"><span style="width:${Math.min(100,v/limits[c]*100)}%"></span></div></div>`}).join("");
+ const spent=total(),remaining=budget-spent;
+ homeBudget.textContent=money(budget);homeSpent.textContent=money(spent);homeRemaining.textContent=money(remaining);homeRemaining.className=remaining>=0?"green":"red";
+ categoryChart.innerHTML=categories.map(c=>{let v=expenses.filter(e=>e.category===c).reduce((s,e)=>s+Number(e.amount),0);return `<div class="item"><div class="row"><strong>${c}</strong><small>${money(v)}</small></div></div>`}).join("");
  const sorted=[...expenses].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
  const row=e=>`<div class="item"><div class="row"><div><strong>${e.name}</strong><small>${e.category} · ${e.date}</small></div><div style="text-align:right"><strong>${money(e.amount)}</strong><button class="danger" onclick="removeExpense(${e.id})">Delete</button></div></div></div>`;
- recentExpenses.innerHTML=sorted.slice(0,4).map(row).join("")||'<div class="empty">No expenses yet</div>';
+ recentExpenses.innerHTML=sorted.slice(0,4).map(row).join("")||'<div class="empty">No expenses yet. Add your first expense.</div>';
  allExpenses.innerHTML=sorted.map(row).join("")||'<div class="empty">No expenses yet</div>';
- overallBar.style.width=Math.min(100,spent/9500*100)+"%";overallText.textContent=money(spent)+" spent · "+money(remaining)+" remaining";overallStatus.textContent=spent>9500?"Over Budget":spent>7600?"Near Limit":"On Track";
- budgetCategories.innerHTML=cats.map(c=>{let v=expenses.filter(e=>e.category===c).reduce((s,e)=>s+Number(e.amount),0),p=v/limits[c]*100;let status=p>100?"Over Budget":p>80?"Near Limit":"On Track";return `<div class="card"><div class="row"><h3>${c}</h3><span class="pill">${status}</span></div><div class="row"><strong>${money(v)}</strong><small>of ${money(limits[c])}</small></div><div class="bar"><span style="width:${Math.min(100,p)}%"></span></div></div>`}).join("");
+ budgetAmount.textContent=money(budget);budgetInput.value=budget||"";
+ const pct=budget>0?Math.min(100,spent/budget*100):0;overallBar.style.width=pct+"%";
+ overallText.textContent=budget>0?money(spent)+" spent · "+money(remaining)+" remaining":"Set your budget to track your spending";
+ overallStatus.textContent=budget<=0?"Not set":spent>budget?"Over Budget":spent>budget*.8?"Near Limit":"On Track";
+ budgetCategories.innerHTML=categories.map(c=>{let v=expenses.filter(e=>e.category===c).reduce((s,e)=>s+Number(e.amount),0);return `<div class="card"><div class="row"><h3>${c}</h3><span class="pill">${money(v)}</span></div></div>`}).join("");
  let saved=goals.reduce((s,g)=>s+Number(g.saved),0),target=goals.reduce((s,g)=>s+Number(g.target),0);totalSaved.textContent=money(saved);goalProgress.textContent=(target?Math.round(saved/target*100):0)+"%";
- goalsList.innerHTML=goals.map(g=>`<div class="card"><div class="row"><h3>${g.name}</h3><span class="pill">In progress</span></div><div class="row"><strong>${money(g.saved)} saved</strong><small>of ${money(g.target)}</small></div><div class="bar"><span style="width:${Math.min(100,g.saved/g.target*100)}%"></span></div><div class="row"><small>${Math.round(g.saved/g.target*100)}%${g.date?" · by "+g.date:""}</small><button class="primary" onclick="addSaving(${g.id})">Add savings</button></div></div>`).join("")||'<div class="empty">No goals yet</div>';
+ goalsList.innerHTML=goals.map(g=>`<div class="card"><div class="row"><h3>${g.name}</h3><span class="pill">In progress</span></div><div class="row"><strong>${money(g.saved)} saved</strong><small>of ${money(g.target)}</small></div><div class="bar"><span style="width:${Math.min(100,g.saved/g.target*100)}%"></span></div><div class="row"><small>${Math.round(g.saved/g.target*100)}%${g.date?" · by "+g.date:""}</small><button class="primary" onclick="addSaving(${g.id})">Add savings</button></div></div>`).join("")||'<div class="empty">No goals yet. Add your first savings goal.</div>';
 }
 function removeExpense(id){expenses=expenses.filter(e=>e.id!==id);save()}
 function addSaving(id){let g=goals.find(x=>x.id===id);let v=prompt("How much did you save? (EGP)");if(v!==null&&Number(v)>0){g.saved=Number(g.saved)+Number(v);save()}}
@@ -93,6 +97,7 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 expenseDate.value=new Date().toISOString().slice(0,10);
 expenseForm.addEventListener("submit",e=>{e.preventDefault();expenses.push({id:Date.now(),name:expenseDescription.value.trim(),amount:Number(expenseAmount.value),category:expenseCategory.value,date:expenseDate.value});expenseForm.reset();expenseDate.value=new Date().toISOString().slice(0,10);save();alert("Expense added successfully")});
 goalForm.addEventListener("submit",e=>{e.preventDefault();goals.push({id:Date.now(),name:goalName.value.trim(),target:Number(goalTarget.value),saved:Number(goalInitial.value||0),date:goalDate.value});goalForm.reset();goalInitial.value=0;save();alert("Goal added successfully")});
+budgetForm.addEventListener("submit",e=>{e.preventDefault();budget=Number(budgetInput.value);save();alert("Budget saved successfully")});
 render();
 </script>
 </body></html>
