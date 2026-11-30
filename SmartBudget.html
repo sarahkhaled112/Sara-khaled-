@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Budget</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#20283a;--muted:#718096;--accent:#6657d9;--line:#e8ebf2;--green:#16865b;--red:#d34b5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#5546c7,#8978ee);color:#fff;padding:25px 20px 22px}header h1{margin:0;font-size:25px}header p{margin:5px 0 0;opacity:.9}
+nav{display:flex;background:#fff;position:sticky;top:0;z-index:3;box-shadow:0 2px 10px #1a23400d}nav button{flex:1;border:0;background:none;padding:14px 4px;color:#687086;font-weight:650}nav button.active{color:var(--accent);border-bottom:3px solid var(--accent)}
+main{max-width:760px;margin:auto;padding:18px 15px 90px}.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #20283a08}.metric small,.muted{color:var(--muted)}.metric strong{display:block;font-size:23px;margin-top:5px}.green{color:var(--green)}.red{color:var(--red)}h2{font-size:20px;margin:5px 0 14px}h3{font-size:16px;margin:0 0 12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.pill{font-size:12px;border-radius:20px;padding:5px 9px;background:#eeedff;color:#5b4dc5;font-weight:700}.bar{height:9px;background:#edf0f6;border-radius:20px;overflow:hidden;margin:9px 0}.bar span{display:block;height:100%;background:var(--accent);border-radius:20px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item strong{display:block}.item small{color:var(--muted)}button.primary{background:var(--accent);color:#fff;border:0;border-radius:11px;padding:12px 16px;font-weight:700}button.danger{background:#fff1f2;color:var(--red);border:0;border-radius:9px;padding:8px 10px}form{display:grid;gap:10px}input,select{width:100%;padding:12px;border:1px solid #dfe3ed;border-radius:10px;background:#fff;font:inherit;color:var(--ink)}label{font-size:13px;font-weight:650;color:#586176}form button{margin-top:3px}.empty{color:var(--muted);padding:16px 0;text-align:center}.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Budget</h1>
+  <p>Manage your money. Reach your goals.</p>
+  <div id="userBar" style="display:none;margin-top:12px" class="row">
+    <small id="userEmail" style="color:#fff"></small>
+    <button id="signOutBtn" type="button" style="background:#fff;color:#5546c7;border:0;border-radius:9px;padding:8px 12px;font-weight:700">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section id="authSection" class="card">
+    <h2>Welcome to Smart Budget</h2>
+    <p class="muted">Create an account or sign in to keep your financial data private.</p>
+    <form id="authForm">
+      <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
+      <button class="primary" id="signInBtn" type="submit">Sign in</button>
+      <button type="button" id="signUpBtn" style="background:#eeedff;color:#5546c7;border:0;border-radius:11px;padding:12px 16px;font-weight:700">Create new account</button>
+    </form>
+    <p id="authMessage" class="muted" role="status"></p>
+  </section>
+
+  <section id="appSection" style="display:none">
+    <nav>
+      <button class="active" data-page="home">Home</button><button data-page="expenses">Expenses</button><button data-page="budget">Budget</button><button data-page="goals">Goals</button>
+    </nav>
+
+    <section id="home" class="page active">
+      <h2>Overview</h2>
+      <div class="grid">
+        <div class="card metric"><small>Total budget</small><strong id="homeBudget">EGP 0</strong></div>
+        <div class="card metric"><small>Total expenses</small><strong id="homeSpent">EGP 0</strong></div>
+        <div class="card metric"><small>Remaining</small><strong class="green" id="homeRemaining">EGP 0</strong></div>
+      </div>
+      <div class="card"><h3>Spending by category</h3><div id="categoryChart"></div></div>
+      <div class="card"><h3>Recent expenses</h3><div id="recentExpenses"></div></div>
+    </section>
+
+    <section id="expenses" class="page">
+      <h2>Expenses</h2>
+      <div class="card"><h3>Add a new expense</h3>
+        <form id="expenseForm">
+          <label>Amount (EGP)<input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 50"></label>
+          <label>Category<select id="expenseCategory"><option>Food</option><option>Transportation</option><option>Education</option><option>Shopping</option><option>Entertainment</option><option>Bills</option><option>Family</option><option>Health</option><option>Other</option></select></label>
+          <label>Date<input id="expenseDate" type="date" required></label>
+          <label>Description<input id="expenseDescription" required placeholder="What did you spend on?"></label>
+          <button class="primary">Add expense</button>
+        </form>
+      </div>
+      <div class="card"><h3>All expenses</h3><div id="allExpenses"></div></div>
+    </section>
+
+    <section id="budget" class="page">
+      <h2>Monthly budget</h2>
+      <div class="card"><h3>Set your monthly budget</h3>
+        <form id="budgetForm">
+          <label>Budget amount (EGP)<input id="budgetInput" type="number" min="0" step="0.01" required placeholder="Enter your monthly budget"></label>
+          <button class="primary">Save budget</button>
+        </form>
+      </div>
+      <div class="card metric"><small>Overall budget</small><strong id="budgetAmount">EGP 0</strong><div class="bar"><span id="overallBar"></span></div><div class="row"><small id="overallText">No budget set yet</small><span class="pill" id="overallStatus">Not set</span></div></div>
+      <div id="budgetCategories"></div>
+    </section>
+
+    <section id="goals" class="page">
+      <h2>Savings goals</h2>
+      <div class="grid">
+        <div class="card metric"><small>Total saved</small><strong id="totalSaved">EGP 0</strong></div>
+        <div class="card metric"><small>Overall progress</small><strong id="goalProgress">0%</strong><small>of your total target</small></div>
+      </div>
+      <div class="card"><h3>Add a savings goal</h3>
+        <form id="goalForm">
+          <label>Goal name<input id="goalName" required placeholder="e.g. New phone"></label>
+          <label>Target amount (EGP)<input id="goalTarget" type="number" min="1" required></label>
+          <label>Already saved (EGP)<input id="goalInitial" type="number" min="0" value="0"></label>
+          <label>Target date<input id="goalDate" type="date"></label>
+          <button class="primary">Add goal</button>
+        </form>
+      </div>
+      <div id="goalsList"></div>
+    </section>
+  </section>
+  <div id="appMessage" class="muted" role="status" style="margin-top:12px"></div>
+  <div class="foot">Smart Budget · Personal Finance Management</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://wujwldhudkqfasbqiiev.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_b5fdPgQJKsMRvML5-_SKhA_A-xIkcgj";
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+let currentUser = null;
+let expenses = [];
+let goals = [];
+let budget = 0;
+const categories = ["Food","Transportation","Education","Shopping","Entertainment","Bills","Family","Health","Other"];
+const money = n => "EGP " + Number(n || 0).toLocaleString("en-US",{maximumFractionDigits:2});
+const total = () => expenses.reduce((sum,e) => sum + Number(e.amount),0);
+const monthStart = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-01`;
+};
+const showAuthMessage = message => document.getElementById("authMessage").textContent = message;
+const showAppMessage = message => document.getElementById("appMessage").textContent = message;
+
+function setSignedIn(user) {
+  currentUser = user || null;
+  document.getElementById("authSection").style.display = user ? "none" : "block";
+  document.getElementById("appSection").style.display = user ? "block" : "none";
+  document.getElementById("userBar").style.display = user ? "flex" : "none";
+  document.getElementById("userEmail").textContent = user ? user.email : "";
+  if (!user) {
+    expenses = []; goals = []; budget = 0;
+  }
+}
+
+async function loadData() {
+  if (!currentUser) return;
+  showAppMessage("Loading your private data...");
+  const [expenseResult, goalResult, budgetResult] = await Promise.all([
+    db.from("expenses").select("id,title,amount,category,expense_date,notes").order("expense_date",{ascending:false}),
+    db.from("savings_goals").select("id,name,target_amount,saved_amount,target_date").order("created_at",{ascending:true}),
+    db.from("budgets").select("id,total_amount,month_start").eq("month_start",monthStart()).maybeSingle()
+  ]);
+  const error = expenseResult.error || goalResult.error || budgetResult.error;
+  if (error) {
+    showAppMessage("Could not load data: " + error.message);
+    return;
+  }
+  expenses = (expenseResult.data || []).map(e => ({
+    id:e.id, name:e.title, amount:Number(e.amount), category:e.category,
+    date:e.expense_date, notes:e.notes
+  }));
+  goals = (goalResult.data || []).map(g => ({
+    id:g.id, name:g.name, target:Number(g.target_amount),
+    saved:Number(g.saved_amount), date:g.target_date
+  }));
+  budget = budgetResult.data ? Number(budgetResult.data.total_amount) : 0;
+  render();
+  showAppMessage("");
+}
+
+function render() {
+  const spent = total(), remaining = budget - spent;
+  document.getElementById("homeBudget").textContent = money(budget);
+  document.getElementById("homeSpent").textContent = money(spent);
+  const remainingEl = document.getElementById("homeRemaining");
+  remainingEl.textContent = money(remaining);
+  remainingEl.className = remaining >= 0 ? "green" : "red";
+
+  document.getElementById("categoryChart").innerHTML = categories.map(category => {
+    const value = expenses.filter(e => e.category === category).reduce((s,e) => s + Number(e.amount),0);
+    return `<div class="item"><div class="row"><strong>${category}</strong><small>${money(value)}</small></div></div>`;
+  }).join("");
+
+  const sorted = [...expenses].sort((a,b) => String(b.date).localeCompare(String(a.date)));
+  const expenseRow = e => `<div class="item"><div class="row"><div><strong>${escapeHtml(e.name)}</strong><small>${escapeHtml(e.category)} · ${escapeHtml(e.date || "")}</small></div><div style="text-align:right"><strong>${money(e.amount)}</strong><button class="danger" data-delete-expense="${e.id}">Delete</button></div></div></div>`;
+  document.getElementById("recentExpenses").innerHTML = sorted.slice(0,4).map(expenseRow).join("") || '<div class="empty">No expenses yet. Add your first expense.</div>';
+  document.getElementById("allExpenses").innerHTML = sorted.map(expenseRow).join("") || '<div class="empty">No expenses yet</div>';
+
+  document.getElementById("budgetAmount").textContent = money(budget);
+  document.getElementById("budgetInput").value = budget || "";
+  const pct = budget > 0 ? Math.min(100,spent / budget * 100) : 0;
+  document.getElementById("overallBar").style.width = pct + "%";
+  document.getElementById("overallText").textContent = budget > 0 ? money(spent)+" spent · "+money(remaining)+" remaining" : "Set your budget to track your spending";
+  document.getElementById("overallStatus").textContent = budget <= 0 ? "Not set" : spent > budget ? "Over Budget" : spent >= budget*.8 ? "Near Limit" : "On Track";
+  document.getElementById("budgetCategories").innerHTML = categories.map(category => {
+    const value = expenses.filter(e => e.category === category).reduce((s,e) => s + Number(e.amount),0);
+    return `<div class="card"><div class="row"><h3>${category}</h3><span class="pill">${money(value)}</span></div></div>`;
+  }).join("");
+
+  const saved = goals.reduce((s,g) => s + Number(g.saved),0);
+  const target = goals.reduce((s,g) => s + Number(g.target),0);
+  document.getElementById("totalSaved").textContent = money(saved);
+  document.getElementById("goalProgress").textContent = (target ? Math.round(saved/target*100) : 0) + "%";
+  document.getElementById("goalsList").innerHTML = goals.map(g => {
+    const progress = g.target ? Math.min(100,g.saved/g.target*100) : 0;
+    return `<div class="card"><div class="row"><h3>${escapeHtml(g.name)}</h3><span class="pill">In progress</span></div><div class="row"><strong>${money(g.saved)} saved</strong><small>of ${money(g.target)}</small></div><div class="bar"><span style="width:${progress}%"></span></div><div class="row"><small>${Math.round(progress)}%${g.date ? " · by "+escapeHtml(g.date) : ""}</small><button class="primary" data-add-saving="${g.id}">Add savings</button></div></div>`;
+  }).join("") || '<div class="empty">No goals yet. Add your first savings goal.</div>';
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+
+document.getElementById("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  showAuthMessage("Signing in...");
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if (error) { showAuthMessage(error.message); return; }
+  setSignedIn(data.user);
+  await loadData();
+});
+
+document.getElementById("signUpBtn").addEventListener("click", async () => {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if (!email || password.length < 6) {
+    showAuthMessage("Enter a valid email and a password of at least 6 characters.");
+    return;
+  }
+  showAuthMessage("Creating your account...");
+  const {data,error} = await db.auth.signUp({email,password});
+  if (error) { showAuthMessage(error.message); return; }
+  if (data.session) {
+    setSignedIn(data.user);
+    await loadData();
+    showAuthMessage("");
+  } else {
+    showAuthMessage("Account created. Check your email to confirm your account, then come back and sign in.");
+  }
+});
+
+document.getElementById("signOutBtn").addEventListener("click", async () => {
+  const {error} = await db.auth.signOut();
+  if (error) { showAppMessage(error.message); return; }
+  setSignedIn(null);
+  showAppMessage("");
+  showAuthMessage("You have signed out.");
+});
+
+document.querySelectorAll("nav button").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll("nav button,.page").forEach(element => element.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById(button.dataset.page).classList.add("active");
+}));
+
+document.getElementById("expenseForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const record = {
+    user_id:currentUser.id,
+    title:document.getElementById("expenseDescription").value.trim(),
+    amount:Number(document.getElementById("expenseAmount").value),
+    category:document.getElementById("expenseCategory").value,
+    expense_date:document.getElementById("expenseDate").value,
+    notes:null
+  };
+  const {error} = await db.from("expenses").insert(record);
+  if (error) { showAppMessage("Could not add expense: " + error.message); return; }
+  event.target.reset();
+  document.getElementById("expenseDate").value = new Date().toISOString().slice(0,10);
+  await loadData();
+  showAppMessage("Expense added successfully.");
+});
+
+document.getElementById("budgetForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const amount = Number(document.getElementById("budgetInput").value);
+  const {error} = await db.from("budgets").upsert({
+    user_id:currentUser.id, month_start:monthStart(), total_amount:amount
+  },{onConflict:"user_id,month_start"});
+  if (error) { showAppMessage("Could not save budget: " + error.message); return; }
+  await loadData();
+  showAppMessage("Budget saved successfully.");
+});
+
+document.getElementById("goalForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const date = document.getElementById("goalDate").value;
+  const {error} = await db.from("savings_goals").insert({
+    user_id:currentUser.id,
+    name:document.getElementById("goalName").value.trim(),
+    target_amount:Number(document.getElementById("goalTarget").value),
+    saved_amount:Number(document.getElementById("goalInitial").value || 0),
+    target_date:date || null
+  });
+  if (error) { showAppMessage("Could not add goal: " + error.message); return; }
+  event.target.reset();
+  document.getElementById("goalInitial").value = 0;
+  await loadData();
+  showAppMessage("Savings goal added successfully.");
+});
+
+document.getElementById("allExpenses").addEventListener("click", async event => {
+  const button = event.target.closest("[data-delete-expense]");
+  if (!button || !currentUser) return;
+  const {error} = await db.from("expenses").delete().eq("id",button.dataset.deleteExpense);
+  if (error) { showAppMessage("Could not delete expense: " + error.message); return; }
+  await loadData();
+  showAppMessage("Expense deleted.");
+});
+document.getElementById("recentExpenses").addEventListener("click", async event => {
+  const button = event.target.closest("[data-delete-expense]");
+  if (!button || !currentUser) return;
+  const {error} = await db.from("expenses").delete().eq("id",button.dataset.deleteExpense);
+  if (error) { showAppMessage("Could not delete expense: " + error.message); return; }
+  await loadData();
+  showAppMessage("Expense deleted.");
+});
+
+document.getElementById("goalsList").addEventListener("click", async event => {
+  const button = event.target.closest("[data-add-saving]");
+  if (!button || !currentUser) return;
+  const goal = goals.find(item => String(item.id) === button.dataset.addSaving);
+  if (!goal) return;
+  const value = prompt("How much did you save? (EGP)");
+  if (value === null) return;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) { alert("Enter an amount greater than zero."); return; }
+  const {error} = await db.from("savings_goals").update({saved_amount:goal.saved + amount}).eq("id",goal.id);
+  if (error) { showAppMessage("Could not update savings: " + error.message); return; }
+  await loadData();
+  showAppMessage("Savings updated.");
+});
+
+document.getElementById("expenseDate").value = new Date().toISOString().slice(0,10);
+(async function init() {
+  const {data,error} = await db.auth.getSession();
+  if (error) { showAuthMessage(error.message); return; }
+  if (data.session) {
+    setSignedIn(data.session.user);
+    await loadData();
+  } else {
+    setSignedIn(null);
+  }
+  db.auth.onAuthStateChange((_event,session) => {
+    if (!session) setSignedIn(null);
+  });
+})();
+</script>
+</body>
+</html>
